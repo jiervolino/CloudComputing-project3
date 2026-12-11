@@ -3,11 +3,13 @@ package service
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
 	"news-fetcher/internal/api"
 	"news-fetcher/internal/db"
+	"news-fetcher/internal/llm"
 )
 
 type RequestJob struct {
@@ -17,9 +19,69 @@ type RequestJob struct {
 	APIKey string
 }
 
+type NaturalLanguageJob struct {
+	Prompt string
+	APIKey string
+}
+
+type NaturalLanguageResponse struct {
+	Parsed   llm.ParsedQuery
+	Articles []db.CachedArticle
+	Answer   string
+}
+
 type ProcessedArticleResult struct {
 	Article db.CachedArticle
 	Err     error
+}
+
+// ProcessNaturalLanguageQuery routes a natural-language question through the LLM -> Cache/NewsAPI -> LLM pipeline
+func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job NaturalLanguageJob) (NaturalLanguageResponse, error) {
+	// 1. Parse natural-language prompt into structured NewsAPI parameters via LLM
+	parsed, err := llmClient.ParseNaturalLanguageQuery(job.Prompt)
+	if err != nil {
+		return NaturalLanguageResponse{}, fmt.Errorf("LLM query parsing error: %w", err)
+	}
+
+	// 2. Fetch articles via existing concurrent cache + NewsAPI pipeline
+	articles, err := ProcessRequestConcurrent(database, RequestJob{
+		Topic:  parsed.Topic,
+		Days:   parsed.Days,
+		Max:    parsed.MaxArticles,
+		APIKey: job.APIKey,
+	})
+	if err != nil {
+		return NaturalLanguageResponse{Parsed: parsed}, err
+	}
+
+	if len(articles) == 0 {
+		return NaturalLanguageResponse{
+			Parsed:   parsed,
+			Articles: articles,
+			Answer:   fmt.Sprintf("No recent articles were found for '%s' in the last %d day(s).", parsed.Topic, parsed.Days),
+		}, nil
+	}
+
+	// 3. Build concise article context for LLM synthesis
+	var sb strings.Builder
+	for i, a := range articles {
+		fmt.Fprintf(&sb, "[%d] Title: %s | Published: %s | Description: %s\n",
+			i+1, a.Title, a.PublishedAt.Format("2006-01-02"), a.Description)
+	}
+
+	answer, err := llmClient.SynthesizeAnswer(job.Prompt, sb.String())
+	if err != nil {
+		return NaturalLanguageResponse{
+			Parsed:   parsed,
+			Articles: articles,
+		}, fmt.Errorf("LLM synthesis error: %w", err)
+	}
+
+	return NaturalLanguageResponse{
+		Parsed:   parsed,
+		Articles: articles,
+		Answer:   answer,
+	}, nil
 }
 
 // ProcessRequestConcurrent coordinates caching, network retrieval, and concurrent ingestion
@@ -35,8 +97,7 @@ func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArti
 		return nil, err
 	}
 
-	// 2. Full Cache Hit Check:
-	// If requested days/limits are covered OR we already have enough cached articles to meet job.Max
+	// 2. Full Cache Hit Check
 	if cov.DaysCovered >= job.Days && (cov.LimitCovered >= job.Max || len(cached) >= job.Max) && cov.DaysCovered > 0 {
 		if len(cached) > job.Max {
 			cached = cached[:job.Max]
@@ -47,8 +108,7 @@ func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArti
 		return cached, nil
 	}
 
-	// 3. Partial Cache Hit Check:
-	// Calculate how many NEW articles we actually need from the API
+	// 3. Partial Cache Hit Check
 	needed := job.Max - len(cached)
 	if needed <= 0 {
 		for i := range cached {
@@ -57,18 +117,15 @@ func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArti
 		return cached[:job.Max], nil
 	}
 
-	// Snapshot existing cached URLs to tag CACHE vs API after merge
 	cachedURLMap := make(map[string]bool)
 	for _, item := range cached {
 		cachedURLMap[item.URL] = true
 	}
 
-	// Define search date bounds
 	now := time.Now()
 	fromDate := now.AddDate(0, 0, -job.Days).Format("2006-01-02")
 	var toDate string
 
-	// If expanding days covered, set toDate to avoid re-fetching previously covered days
 	if cov.DaysCovered > 0 && job.Days > cov.DaysCovered {
 		toDate = now.AddDate(0, 0, -cov.DaysCovered).Format("2006-01-02")
 	}
@@ -86,7 +143,6 @@ func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArti
 		}
 	}
 
-	// Update search coverage metadata keeping maximum values
 	newDays := job.Days
 	if cov.DaysCovered > newDays {
 		newDays = cov.DaysCovered
@@ -103,7 +159,6 @@ func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArti
 		return nil, err
 	}
 
-	// Assign CACHE / API source tags accurately based on initial URL snapshot
 	for i := range allArticles {
 		if cachedURLMap[allArticles[i].URL] {
 			allArticles[i].Source = "CACHE"
@@ -126,7 +181,6 @@ func ingestArticlesConcurrently(database *sql.DB, topic string, raw []api.Articl
 	resultsChan := make(chan ProcessedArticleResult, len(raw))
 	var wg sync.WaitGroup
 
-	// Stage 1 (Fan-Out): Worker goroutines process raw articles
 	for w := 0; w < numWorkers; w++ {
 		wg.Add(1)
 		go func() {
@@ -151,19 +205,16 @@ func ingestArticlesConcurrently(database *sql.DB, topic string, raw []api.Articl
 		}()
 	}
 
-	// Send jobs into pipeline
 	for _, item := range raw {
 		rawQueue <- item
 	}
 	close(rawQueue)
 
-	// Stage 2: Synchronize workers
 	go func() {
 		wg.Wait()
 		close(resultsChan)
 	}()
 
-	// Stage 3 (Fan-In): Persist results to DB safely
 	for res := range resultsChan {
 		if res.Err != nil {
 			continue
