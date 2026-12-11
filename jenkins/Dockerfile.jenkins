@@ -1,0 +1,11 @@
+FROM golang:1.24 AS go-source
+
+FROM jenkins/jenkins:lts-jdk21
+
+USER root
+
+COPY --from=go-source /usr/local/go /usr/local/go
+
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+USER jenkins

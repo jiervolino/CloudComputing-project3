@@ -4,3 +4,7 @@
 *.tar
 .env
 .DS_Store
+
+/build/
+*.db-wal
+*.db-shm
