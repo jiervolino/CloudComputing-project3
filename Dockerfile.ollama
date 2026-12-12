@@ -1,0 +1,33 @@
+# Stage 1: Extract the required Ollama runtime files
+FROM ollama/ollama:0.40.22 AS source
+
+RUN mkdir -p /cpu-libs && \
+    cp -a /usr/lib/ollama/. /cpu-libs/ && \
+    rm -rf /cpu-libs/cuda_v12 \
+           /cpu-libs/cuda_v13 \
+           /cpu-libs/mlx_cuda_v13 \
+           /cpu-libs/vulkan \
+           /cpu-libs/include
+
+# Stage 2: Create a lightweight CPU-only runtime
+FROM ubuntu:24.04
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libstdc++6 \
+        libgcc-s1 \
+        libgomp1 && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=source /bin/ollama /bin/ollama
+COPY --from=source /cpu-libs/ /usr/lib/ollama/
+
+ENV LD_LIBRARY_PATH=/usr/lib/ollama
+ENV OLLAMA_HOST=0.0.0.0:11434
+ENV OLLAMA_MODELS=/root/.ollama/models
+
+EXPOSE 11434
+
+ENTRYPOINT ["/bin/ollama"]
+CMD ["serve"]
