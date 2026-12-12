@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.exe
+*.tar
+*.zip
+build/
+artifacts/
+models/
+jenkins/evidence/
