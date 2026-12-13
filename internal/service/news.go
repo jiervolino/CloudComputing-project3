@@ -72,6 +72,24 @@ func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job Na
 		}, nil
 	}
 
+	if parsed.Intent == "list" {
+		var answer strings.Builder
+
+		fmt.Fprintf(&answer, "Found %d articles about %s:\n\n",
+			len(articles), parsed.Topic)
+
+		for i, article := range articles {
+			fmt.Fprintf(&answer, "%d. %s\n",
+				i+1, article.Title)
+		}
+
+		return NaturalLanguageResponse{
+			Parsed:   parsed,
+			Articles: articles,
+			Answer:   answer.String(),
+		}, nil
+	}
+
 	// 3. Build concise article context for LLM synthesis
 	var sb strings.Builder
 	for i, a := range articles {
@@ -80,11 +98,9 @@ func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job Na
 	}
 
 	answer, err := llmClient.SynthesizeAnswer(job.Prompt, sb.String())
-	if err != nil {
-		return NaturalLanguageResponse{
-			Parsed:   parsed,
-			Articles: articles,
-		}, fmt.Errorf("LLM synthesis error: %w", err)
+	if err != nil || strings.TrimSpace(answer) == "" {
+		answer = "An AI-generated answer is currently unavailable. " +
+			"The retrieved news articles are listed below."
 	}
 
 	return NaturalLanguageResponse{
