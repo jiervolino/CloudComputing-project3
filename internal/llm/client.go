@@ -87,6 +87,11 @@ Return only one valid JSON object with these four keys:
 - "intent": "list", "summary", or "favorite"
 
 Rules:
+- Extract a concise, specific news search topic.
+- Expand common abbreviations when their meaning is clear from the user's question.
+- Use consistent terminology for equivalent topics.
+- Preserve proper nouns, organization names, and ambiguous abbreviations when appropriate.
+- Do not change the user's intended subject.
 - Today or latest news: 2 days.
 - This week or past week: 7 days.
 - This month or past month: 30 days.

@@ -35,6 +35,10 @@ type ProcessedArticleResult struct {
 	Err     error
 }
 
+func normalizeTopic(topic string) string {
+	return strings.ToLower(strings.Join(strings.Fields(topic), " "))
+}
+
 // ProcessNaturalLanguageQuery routes a natural-language question through the LLM -> Cache/NewsAPI -> LLM pipeline
 func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job NaturalLanguageJob) (NaturalLanguageResponse, error) {
 	// 1. Parse natural-language prompt into structured NewsAPI parameters via LLM
@@ -42,6 +46,7 @@ func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job Na
 	if err != nil {
 		return NaturalLanguageResponse{}, fmt.Errorf("LLM query parsing error: %w", err)
 	}
+	parsed.Topic = normalizeTopic(parsed.Topic)
 
 	// 2. Fetch articles via existing concurrent cache + NewsAPI pipeline
 	articles, err := ProcessRequestConcurrent(database, RequestJob{
