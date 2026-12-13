@@ -19,6 +19,11 @@ type RequestJob struct {
 	APIKey string
 }
 
+// Cached search results remain fresh for one hour.
+const cacheTTL = time.Hour
+
+var topicLocks sync.Map
+
 type NaturalLanguageJob struct {
 	Prompt string
 	APIKey string
@@ -91,75 +96,100 @@ func ProcessNaturalLanguageQuery(database *sql.DB, llmClient *llm.Client, job Na
 
 // ProcessRequestConcurrent coordinates caching, network retrieval, and concurrent ingestion
 func ProcessRequestConcurrent(database *sql.DB, job RequestJob) ([]db.CachedArticle, error) {
+	job.Topic = normalizeTopic(job.Topic)
+
+	if job.Topic == "" || job.Days < 1 || job.Max < 1 || job.Max > 100 {
+		return nil, fmt.Errorf("invalid search parameters")
+	}
+
+	// Coordinate requests for the same topic.
+	lockValue, _ := topicLocks.LoadOrStore(job.Topic, &sync.Mutex{})
+	topicLock := lockValue.(*sync.Mutex)
+
+	topicLock.Lock()
+	defer topicLock.Unlock()
+
 	cov, err := db.GetSearchCoverage(database, job.Topic)
 	if err != nil {
 		return nil, fmt.Errorf("read search history error: %w", err)
 	}
 
-	// 1. Retrieve cached items up to job.Max
-	cached, err := db.GetArticlesByTopicAndDate(database, job.Topic, job.Days, job.Max)
+	now := time.Now().UTC()
+	today := time.Date(
+		now.Year(), now.Month(), now.Day(),
+		0, 0, 0, 0, time.UTC,
+	)
+
+	age := now.Sub(cov.LastQueriedAt)
+
+	cacheFresh := !cov.LastQueriedAt.IsZero() &&
+		age >= 0 &&
+		age < cacheTTL &&
+		!cov.LastQueriedAt.Before(today)
+
+	cached, err := db.GetArticlesByTopicAndDate(
+		database, job.Topic, job.Days, job.Max,
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	// 2. Full Cache Hit Check
-	if cov.DaysCovered >= job.Days && (cov.LimitCovered >= job.Max || len(cached) >= job.Max) && cov.DaysCovered > 0 {
-		if len(cached) > job.Max {
-			cached = cached[:job.Max]
-		}
+	// Return cached results when the previous search
+	// covers the requested date range and article count.
+	if cacheFresh &&
+		cov.DaysCovered >= job.Days &&
+		(cov.LimitCovered >= job.Max || len(cached) >= job.Max) {
+
 		for i := range cached {
 			cached[i].Source = "CACHE"
 		}
+
 		return cached, nil
 	}
 
-	// 3. Partial Cache Hit Check
-	needed := job.Max - len(cached)
-	if needed <= 0 {
-		for i := range cached {
-			cached[i].Source = "CACHE"
-		}
-		return cached[:job.Max], nil
-	}
-
 	cachedURLMap := make(map[string]bool)
-	for _, item := range cached {
-		cachedURLMap[item.URL] = true
+	for _, article := range cached {
+		cachedURLMap[article.URL] = true
 	}
 
-	now := time.Now()
-	fromDate := now.AddDate(0, 0, -job.Days).Format("2006-01-02")
-	var toDate string
+	// Retrieve the expanded search window.
+	// SQLite prevents duplicate records.
+	fromDate := today.AddDate(
+		0, 0, -(job.Days - 1),
+	).Format(time.RFC3339)
 
-	if cov.DaysCovered > 0 && job.Days > cov.DaysCovered {
-		toDate = now.AddDate(0, 0, -cov.DaysCovered).Format("2006-01-02")
-	}
-
-	// 4. Fetch ONLY the missing count ('needed') from the API
-	freshArticles, err := api.FetchNewsWindow(job.APIKey, job.Topic, fromDate, toDate, needed)
+	freshArticles, err := api.FetchNewsWindow(
+		job.APIKey,
+		job.Topic,
+		fromDate,
+		now.Format(time.RFC3339),
+		job.Max,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("api error: %w", err)
 	}
 
-	// 5. Ingest fresh articles concurrently via worker pool
+	// Preserve concurrent article ingestion.
 	if len(freshArticles) > 0 {
-		if err := ingestArticlesConcurrently(database, job.Topic, freshArticles); err != nil {
+		if err := ingestArticlesConcurrently(
+			database, job.Topic, freshArticles,
+		); err != nil {
 			return nil, err
 		}
 	}
 
-	newDays := job.Days
-	if cov.DaysCovered > newDays {
-		newDays = cov.DaysCovered
+	// Record the coverage of the successful API request.
+	if err := db.UpdateSearchCoverage(
+		database, job.Topic, job.Days, job.Max,
+	); err != nil {
+		return nil, fmt.Errorf(
+			"failed to update search coverage: %w", err,
+		)
 	}
-	newMax := job.Max
-	if cov.LimitCovered > newMax {
-		newMax = cov.LimitCovered
-	}
-	_ = db.UpdateSearchCoverage(database, job.Topic, newDays, newMax)
 
-	// 6. Retrieve merged results from database up to requested job.Max
-	allArticles, err := db.GetArticlesByTopicAndDate(database, job.Topic, job.Days, job.Max)
+	allArticles, err := db.GetArticlesByTopicAndDate(
+		database, job.Topic, job.Days, job.Max,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +223,7 @@ func ingestArticlesConcurrently(database *sql.DB, topic string, raw []api.Articl
 			for item := range rawQueue {
 				parsedTime, parseErr := time.Parse(time.RFC3339, item.PublishedAt)
 				if parseErr != nil {
-					parsedTime = time.Now()
+					continue
 				}
 
 				resultsChan <- ProcessedArticleResult{
@@ -220,13 +250,32 @@ func ingestArticlesConcurrently(database *sql.DB, topic string, raw []api.Articl
 		close(resultsChan)
 	}()
 
+	var firstErr error
+
 	for res := range resultsChan {
 		if res.Err != nil {
+			if firstErr == nil {
+				firstErr = res.Err
+			}
 			continue
 		}
+
 		a := res.Article
-		_ = db.SaveArticle(database, a.Topic, a.Title, a.Author, a.PublishedAt, a.Description, a.URL)
+
+		err := db.SaveArticle(
+			database,
+			a.Topic,
+			a.Title,
+			a.Author,
+			a.PublishedAt.UTC(),
+			a.Description,
+			a.URL,
+		)
+
+		if err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("failed to save article: %w", err)
+		}
 	}
 
-	return nil
+	return firstErr
 }
