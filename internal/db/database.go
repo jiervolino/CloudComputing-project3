@@ -22,8 +22,9 @@ type CachedArticle struct {
 
 // SearchCoverage tracks the depth of previous searches for a given topic.
 type SearchCoverage struct {
-	DaysCovered  int
-	LimitCovered int
+	DaysCovered   int
+	LimitCovered  int
+	LastQueriedAt time.Time
 }
 
 // InitDB initializes tables for articles and search history tracking
@@ -40,14 +41,15 @@ func InitDB(dbPath string) (*sql.DB, error) {
 	database.SetConnMaxLifetime(time.Hour)
 
 	createTableQuery := `
-	CREATE TABLE IF NOT EXISTS articles (
+		CREATE TABLE IF NOT EXISTS articles (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		topic TEXT NOT NULL,
 		title TEXT NOT NULL,
 		author TEXT,
 		published_at DATETIME NOT NULL,
 		description TEXT,
-		url TEXT NOT NULL UNIQUE
+		url TEXT NOT NULL,
+		UNIQUE(topic, url)
 	);
 	CREATE INDEX IF NOT EXISTS idx_topic_date ON articles(topic, published_at);
 
@@ -67,36 +69,69 @@ func InitDB(dbPath string) (*sql.DB, error) {
 	return database, nil
 }
 
-// GetSearchCoverage checks past days and article count limits covered for a topic
+// GetSearchCoverage retrieves previous search coverage
+// and the time of the most recent successful API retrieval.
 func GetSearchCoverage(db *sql.DB, topic string) (SearchCoverage, error) {
-	query := `SELECT max_days_covered, max_limit_covered FROM searches WHERE topic = ?;`
+	query := `
+        SELECT max_days_covered,
+               max_limit_covered,
+               last_queried_at
+        FROM searches
+        WHERE topic = ?;
+    `
+
 	var cov SearchCoverage
-	err := db.QueryRow(query, topic).Scan(&cov.DaysCovered, &cov.LimitCovered)
+
+	err := db.QueryRow(query, topic).Scan(
+		&cov.DaysCovered,
+		&cov.LimitCovered,
+		&cov.LastQueriedAt,
+	)
+
 	if err == sql.ErrNoRows {
-		return SearchCoverage{DaysCovered: 0, LimitCovered: 0}, nil
+		return SearchCoverage{}, nil
 	}
+
 	if err != nil {
-		return SearchCoverage{}, fmt.Errorf("failed to get search coverage: %w", err)
+		return SearchCoverage{}, fmt.Errorf(
+			"failed to get search coverage: %w", err,
+		)
 	}
+
 	return cov, nil
 }
 
 // UpdateSearchCoverage records the expanded days and article limit for a topic
 func UpdateSearchCoverage(db *sql.DB, topic string, days int, maxLimit int) error {
 	query := `
-	INSERT INTO searches (topic, max_days_covered, max_limit_covered, last_queried_at) 
-	VALUES (?, ?, ?, ?)
-	ON CONFLICT(topic) DO UPDATE SET 
-		max_days_covered = MAX(max_days_covered, excluded.max_days_covered),
-		max_limit_covered = MAX(max_limit_covered, excluded.max_limit_covered),
-		last_queried_at = excluded.last_queried_at;`
-	_, err := db.Exec(query, topic, days, maxLimit, time.Now())
+        INSERT INTO searches (
+            topic,
+            max_days_covered,
+            max_limit_covered,
+            last_queried_at
+        )
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(topic) DO UPDATE SET
+            max_days_covered = excluded.max_days_covered,
+            max_limit_covered = excluded.max_limit_covered,
+            last_queried_at = excluded.last_queried_at;
+    `
+
+	_, err := db.Exec(
+		query, topic, days, maxLimit, time.Now().UTC(),
+	)
+
 	return err
 }
 
 // GetArticlesByTopicAndDate retrieves cached articles for a topic within N days
 func GetArticlesByTopicAndDate(db *sql.DB, topic string, days int, maxLimit int) ([]CachedArticle, error) {
-	fromDate := time.Now().AddDate(0, 0, -days)
+	now := time.Now().UTC()
+	today := time.Date(
+		now.Year(), now.Month(), now.Day(),
+		0, 0, 0, 0, time.UTC,
+	)
+	fromDate := today.AddDate(0, 0, -(days - 1))
 	query := `
 	SELECT id, topic, title, COALESCE(author, 'Unknown'), published_at, COALESCE(description, ''), url
 	FROM articles
@@ -118,14 +153,20 @@ func GetArticlesByTopicAndDate(db *sql.DB, topic string, days int, maxLimit int)
 		}
 		results = append(results, a)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("article iteration failed: %w", err)
+	}
 	return results, nil
 }
 
-// SaveArticle inserts an article into SQLite; ignores if URL already exists
+// SaveArticle inserts an article into SQLite;
+// ignores duplicate URLs within the same topic.
 func SaveArticle(db *sql.DB, topic, title, author string, publishedAt time.Time, description, articleURL string) error {
 	query := `
-	INSERT OR IGNORE INTO articles (topic, title, author, published_at, description, url)
-	VALUES (?, ?, ?, ?, ?, ?);`
-	_, err := db.Exec(query, topic, title, author, publishedAt, description, articleURL)
+		INSERT OR IGNORE INTO articles (topic, title, author, published_at, description, url)
+		VALUES (?, ?, ?, ?, ?, ?);
+	`
+
+	_, err := db.Exec(query, topic, title, author, publishedAt.UTC(), description, articleURL)
 	return err
 }
