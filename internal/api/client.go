@@ -3,8 +3,10 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -26,6 +28,14 @@ type NewsAPIResponse struct {
 
 var newsHTTPClient = &http.Client{
 	Timeout: 15 * time.Second,
+}
+
+var htmlTagPattern = regexp.MustCompile(`<[^>]*>`)
+
+func cleanDescription(description string) string {
+	description = html.UnescapeString(description)
+	description = htmlTagPattern.ReplaceAllString(description, " ")
+	return strings.Join(strings.Fields(description), " ")
 }
 
 // FetchNewsWindow queries newsapi.org within an exact date range [fromDate, toDate]
@@ -98,6 +108,7 @@ func FetchNewsWindow(apiKey, topic, fromDate, toDate string, maxArticles int) ([
 			continue
 		}
 
+		article.Description = cleanDescription(article.Description)
 		validArticles = append(validArticles, article)
 	}
 
