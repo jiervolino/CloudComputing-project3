@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: news-db-pvc
+  namespace: project3-news
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 512Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: news-cli
+  namespace: project3-news
+  labels:
+    app: news-cli
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: news-cli
+  template:
+    metadata:
+      labels:
+        app: news-cli
+    spec:
+      containers:
+        - name: news-cli
+          image: project3-news:latest
+          imagePullPolicy: Never
+          stdin: true
+          tty: true
+          workingDir: /data
+          env:
+            - name: OLLAMA_URL
+              value: "http://ollama:11434"
+            - name: OLLAMA_MODEL
+              value: "qwen2.5:0.5b"
+            - name: NEWSAPI_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: newsapi-secret
+                  key: NEWSAPI_KEY
+          volumeMounts:
+            - name: news-data
+              mountPath: /data
+      volumes:
+        - name: news-data
+          persistentVolumeClaim:
+            claimName: news-db-pvc
