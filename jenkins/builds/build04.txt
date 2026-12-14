@@ -1,0 +1,88 @@
+Started by user sydneyjenna
+
+Obtained Jenkinsfile from git https://github.com/jiervolino/CloudComputing-project3
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins
+ in /var/jenkins_home/workspace/CloudComputing-Project3
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+12:39:23  Selected Git installation does not exist. Using Default
+12:39:23  The recommended git tool is: NONE
+12:39:23  using credential github-project3
+12:39:23   > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/CloudComputing-Project3/.git # timeout=10
+12:39:23  Fetching changes from the remote Git repository
+12:39:23   > git config remote.origin.url https://github.com/jiervolino/CloudComputing-project3 # timeout=10
+12:39:23  Fetching upstream changes from https://github.com/jiervolino/CloudComputing-project3
+12:39:23   > git --version # timeout=10
+12:39:23   > git --version # 'git version 2.47.3'
+12:39:23  using GIT_ASKPASS to set credentials GitHub Project 3 read-only access
+12:39:23   > git fetch --tags --force --progress -- https://github.com/jiervolino/CloudComputing-project3 +refs/heads/*:refs/remotes/origin/* # timeout=10
+12:39:23   > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+12:39:23  Checking out Revision e32b5510b660ab164c0cc8e9382758d75c0c0f9a (refs/remotes/origin/main)
+12:39:23   > git config core.sparsecheckout # timeout=10
+12:39:23   > git checkout -f e32b5510b660ab164c0cc8e9382758d75c0c0f9a # timeout=10
+12:39:23  Commit message: "Improve NewsAPI retrieval and generalize search topic normalization"
+12:39:23   > git rev-list --no-walk dc37a7f85dab0b97cdadfa05198b8bd58d7e5116 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Environment)
+[Pipeline] sh
+12:39:24  + go version
+12:39:24  go version go1.24.13 linux/amd64
+[Pipeline] sh
+12:39:24  + git rev-parse HEAD
+12:39:24  e32b5510b660ab164c0cc8e9382758d75c0c0f9a
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+12:39:25  + mkdir -p build
+[Pipeline] sh
+12:39:25  + go build -o build/news-cli ./cmd/news-cli
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
+12:39:27  + go test -count=1 -v ./...
+12:39:27  ?   	news-fetcher/cmd/news-cli	[no test files]
+12:39:27  ?   	news-fetcher/internal/api	[no test files]
+12:39:27  ?   	news-fetcher/internal/db	[no test files]
+12:39:27  ?   	news-fetcher/internal/llm	[no test files]
+12:39:27  ?   	news-fetcher/internal/service	[no test files]
+12:39:29  === RUN   TestArticleDeduplication
+12:39:29  --- PASS: TestArticleDeduplication (0.06s)
+12:39:29  === RUN   TestConcurrentMultiUserAccess
+12:39:29  --- PASS: TestConcurrentMultiUserAccess (0.11s)
+12:39:29  === RUN   TestIncrementalCacheAndAPILogic
+12:39:29      news_test.go:154: NEWSAPI_KEY environment variable is not set; skipping live API test
+12:39:29  --- SKIP: TestIncrementalCacheAndAPILogic (0.00s)
+12:39:29  === RUN   TestConcurrentReadWriteLocking
+12:39:29  --- PASS: TestConcurrentReadWriteLocking (0.82s)
+12:39:29  === RUN   TestIngestPipelineConcurrency
+12:39:29  --- PASS: TestIngestPipelineConcurrency (0.21s)
+12:39:29  PASS
+12:39:29  ok  	news-fetcher/test	1.205s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+12:39:29  Pipeline execution completed.
+[Pipeline] echo
+12:39:29  Build and tests completed successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

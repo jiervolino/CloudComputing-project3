@@ -1,0 +1,99 @@
+Started by user sydneyjenna
+
+Obtained Jenkinsfile from git https://github.com/jiervolino/CloudComputing-project3
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins
+ in /var/jenkins_home/workspace/CloudComputing-Project3
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+20:19:12  Selected Git installation does not exist. Using Default
+20:19:12  The recommended git tool is: NONE
+20:19:12  using credential github-project3
+20:19:12  Cloning the remote Git repository
+20:19:12  Cloning repository https://github.com/jiervolino/CloudComputing-project3
+20:19:12   > git init /var/jenkins_home/workspace/CloudComputing-Project3 # timeout=10
+20:19:12  Fetching upstream changes from https://github.com/jiervolino/CloudComputing-project3
+20:19:12   > git --version # timeout=10
+20:19:12   > git --version # 'git version 2.47.3'
+20:19:12  using GIT_ASKPASS to set credentials GitHub Project 3 read-only access
+20:19:12   > git fetch --tags --force --progress -- https://github.com/jiervolino/CloudComputing-project3 +refs/heads/*:refs/remotes/origin/* # timeout=10
+20:19:12   > git config remote.origin.url https://github.com/jiervolino/CloudComputing-project3 # timeout=10
+20:19:12   > git config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+20:19:12  Avoid second fetch
+20:19:12   > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+20:19:12  Checking out Revision fd1f8f0712de9ec4b915fa58499b78c6e6f15d33 (refs/remotes/origin/main)
+20:19:12   > git config core.sparsecheckout # timeout=10
+20:19:12   > git checkout -f fd1f8f0712de9ec4b915fa58499b78c6e6f15d33 # timeout=10
+20:19:12  Commit message: "Configure Jenkins CI for original Project 1 baseline"
+20:19:12  First time build. Skipping changelog.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Environment)
+[Pipeline] sh
+20:19:13  + go version
+20:19:13  go version go1.24.13 linux/amd64
+[Pipeline] sh
+20:19:13  + git rev-parse HEAD
+20:19:13  fd1f8f0712de9ec4b915fa58499b78c6e6f15d33
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+20:19:14  + mkdir -p build
+[Pipeline] sh
+20:19:14  + go build -o build/news-cli ./cmd/news-cli
+20:19:14  go: downloading modernc.org/sqlite v1.36.0
+20:19:19  go: downloading modernc.org/libc v1.61.13
+20:19:19  go: downloading golang.org/x/sys v0.30.0
+20:19:22  go: downloading github.com/google/uuid v1.6.0
+20:19:22  go: downloading golang.org/x/exp v0.0.0-20230315142452-642cacee5cc0
+20:19:22  go: downloading modernc.org/mathutil v1.7.1
+20:19:22  go: downloading github.com/dustin/go-humanize v1.0.1
+20:19:22  go: downloading modernc.org/memory v1.8.2
+20:19:22  go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
+20:19:37  + go test -count=1 -v ./...
+20:19:42  ?   	news-fetcher/cmd/news-cli	[no test files]
+20:19:42  ?   	news-fetcher/internal/api	[no test files]
+20:19:42  ?   	news-fetcher/internal/db	[no test files]
+20:19:42  ?   	news-fetcher/internal/service	[no test files]
+20:19:43  === RUN   TestArticleDeduplication
+20:19:43  --- PASS: TestArticleDeduplication (0.07s)
+20:19:43  === RUN   TestConcurrentMultiUserAccess
+20:19:43  --- PASS: TestConcurrentMultiUserAccess (0.15s)
+20:19:43  === RUN   TestIncrementalCacheAndAPILogic
+20:19:43      news_test.go:154: NEWSAPI_KEY environment variable is not set; skipping live API test
+20:19:43  --- SKIP: TestIncrementalCacheAndAPILogic (0.00s)
+20:19:43  === RUN   TestConcurrentReadWriteLocking
+20:19:43  --- PASS: TestConcurrentReadWriteLocking (0.84s)
+20:19:43  === RUN   TestIngestPipelineConcurrency
+20:19:43  --- PASS: TestIngestPipelineConcurrency (0.21s)
+20:19:43  PASS
+20:19:43  ok  	news-fetcher/test	1.281s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+20:19:43  Pipeline execution completed.
+[Pipeline] echo
+20:19:44  Build and tests completed successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

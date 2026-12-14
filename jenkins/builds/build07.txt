@@ -1,0 +1,100 @@
+Started by user sydneyjenna
+
+Obtained Jenkinsfile from git https://github.com/jiervolino/CloudComputing-project3
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins
+ in /var/jenkins_home/workspace/CloudComputing-Project3
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+15:13:20  Selected Git installation does not exist. Using Default
+15:13:20  The recommended git tool is: NONE
+15:13:20  using credential github-project3
+15:13:20   > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/CloudComputing-Project3/.git # timeout=10
+15:13:20  Fetching changes from the remote Git repository
+15:13:20   > git config remote.origin.url https://github.com/jiervolino/CloudComputing-project3 # timeout=10
+15:13:20  Fetching upstream changes from https://github.com/jiervolino/CloudComputing-project3
+15:13:20   > git --version # timeout=10
+15:13:20   > git --version # 'git version 2.47.3'
+15:13:20  using GIT_ASKPASS to set credentials GitHub Project 3 read-only access
+15:13:20   > git fetch --tags --force --progress -- https://github.com/jiervolino/CloudComputing-project3 +refs/heads/*:refs/remotes/origin/* # timeout=10
+15:13:20   > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+15:13:20  Checking out Revision 4772f5ef4fac1d745f27f1873668763c425e5da1 (refs/remotes/origin/main)
+15:13:20   > git config core.sparsecheckout # timeout=10
+15:13:20   > git checkout -f 4772f5ef4fac1d745f27f1873668763c425e5da1 # timeout=10
+15:13:20  Commit message: "testing!"
+15:13:20   > git rev-list --no-walk a48db87271b5ba2237a4a52c86c625d1ce622cd3 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Environment)
+[Pipeline] sh
+15:13:21  + go version
+15:13:21  go version go1.24.13 linux/amd64
+[Pipeline] sh
+15:13:21  + git rev-parse HEAD
+15:13:21  4772f5ef4fac1d745f27f1873668763c425e5da1
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+15:13:22  + mkdir -p build
+[Pipeline] sh
+15:13:22  + go build -o build/news-cli ./cmd/news-cli
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
+15:13:24  + go test -count=1 -v ./...
+15:13:25  ?   	news-fetcher/cmd/news-cli	[no test files]
+15:13:25  ?   	news-fetcher/internal/api	[no test files]
+15:13:25  ?   	news-fetcher/internal/db	[no test files]
+15:13:25  ?   	news-fetcher/internal/llm	[no test files]
+15:13:25  ?   	news-fetcher/internal/service	[no test files]
+15:13:26  === RUN   TestCrossTopicDeduplication
+15:13:26  --- PASS: TestCrossTopicDeduplication (0.05s)
+15:13:26  === RUN   TestSearchCoverageReplacement
+15:13:26  --- PASS: TestSearchCoverageReplacement (0.06s)
+15:13:26  === RUN   TestFreshCacheWithoutAPIKey
+15:13:26  --- PASS: TestFreshCacheWithoutAPIKey (0.04s)
+15:13:26  === RUN   TestExpiredCacheRefresh
+15:13:26      cache_test.go:137: NEWSAPI_KEY not set; skipping live refresh test
+15:13:26  --- SKIP: TestExpiredCacheRefresh (0.00s)
+15:13:26  === RUN   TestLLMQueryParsing
+15:13:26      llm_test.go:14: Live LLM testing is disabled
+15:13:26  --- SKIP: TestLLMQueryParsing (0.00s)
+15:13:26  === RUN   TestArticleDeduplication
+15:13:26  --- PASS: TestArticleDeduplication (0.04s)
+15:13:26  === RUN   TestConcurrentMultiUserAccess
+15:13:26  --- PASS: TestConcurrentMultiUserAccess (0.11s)
+15:13:26  === RUN   TestIncrementalCacheAndAPILogic
+15:13:26      news_test.go:154: NEWSAPI_KEY environment variable is not set; skipping live API test
+15:13:26  --- SKIP: TestIncrementalCacheAndAPILogic (0.00s)
+15:13:26  === RUN   TestConcurrentReadWriteLocking
+15:13:26  --- PASS: TestConcurrentReadWriteLocking (0.63s)
+15:13:26  === RUN   TestIngestPipelineConcurrency
+15:13:26  --- PASS: TestIngestPipelineConcurrency (0.14s)
+15:13:26  PASS
+15:13:26  ok  	news-fetcher/test	1.084s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+15:13:27  Pipeline execution completed.
+[Pipeline] echo
+15:13:27  Build and tests completed successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

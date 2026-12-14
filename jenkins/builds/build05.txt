@@ -1,0 +1,97 @@
+Started by user sydneyjenna
+
+Obtained Jenkinsfile from git https://github.com/jiervolino/CloudComputing-project3
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins
+ in /var/jenkins_home/workspace/CloudComputing-Project3
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+14:27:41  Selected Git installation does not exist. Using Default
+14:27:41  The recommended git tool is: NONE
+14:27:41  using credential github-project3
+14:27:41   > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/CloudComputing-Project3/.git # timeout=10
+14:27:41  Fetching changes from the remote Git repository
+14:27:41   > git config remote.origin.url https://github.com/jiervolino/CloudComputing-project3 # timeout=10
+14:27:41  Fetching upstream changes from https://github.com/jiervolino/CloudComputing-project3
+14:27:41   > git --version # timeout=10
+14:27:41   > git --version # 'git version 2.47.3'
+14:27:41  using GIT_ASKPASS to set credentials GitHub Project 3 read-only access
+14:27:41   > git fetch --tags --force --progress -- https://github.com/jiervolino/CloudComputing-project3 +refs/heads/*:refs/remotes/origin/* # timeout=10
+14:27:41   > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+14:27:41  Checking out Revision 9f132e21361306dfdbd2f3d13dc3e39171ca90b0 (refs/remotes/origin/main)
+14:27:41   > git config core.sparsecheckout # timeout=10
+14:27:41   > git checkout -f 9f132e21361306dfdbd2f3d13dc3e39171ca90b0 # timeout=10
+14:27:41  Commit message: "Format existing concurrency and NewsAPI integration tests"
+14:27:41   > git rev-list --no-walk e32b5510b660ab164c0cc8e9382758d75c0c0f9a # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Environment)
+[Pipeline] sh
+14:27:42  + go version
+14:27:42  go version go1.24.13 linux/amd64
+[Pipeline] sh
+14:27:42  + git rev-parse HEAD
+14:27:42  9f132e21361306dfdbd2f3d13dc3e39171ca90b0
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+14:27:42  + mkdir -p build
+[Pipeline] sh
+14:27:43  + go build -o build/news-cli ./cmd/news-cli
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
+14:27:45  + go test -count=1 -v ./...
+14:27:45  ?   	news-fetcher/cmd/news-cli	[no test files]
+14:27:45  ?   	news-fetcher/internal/api	[no test files]
+14:27:45  ?   	news-fetcher/internal/db	[no test files]
+14:27:45  ?   	news-fetcher/internal/llm	[no test files]
+14:27:45  ?   	news-fetcher/internal/service	[no test files]
+14:27:47  === RUN   TestCrossTopicDeduplication
+14:27:47  --- PASS: TestCrossTopicDeduplication (0.04s)
+14:27:47  === RUN   TestSearchCoverageReplacement
+14:27:47  --- PASS: TestSearchCoverageReplacement (0.04s)
+14:27:47  === RUN   TestFreshCacheWithoutAPIKey
+14:27:47  --- PASS: TestFreshCacheWithoutAPIKey (0.04s)
+14:27:47  === RUN   TestExpiredCacheRefresh
+14:27:47      cache_test.go:137: NEWSAPI_KEY not set; skipping live refresh test
+14:27:47  --- SKIP: TestExpiredCacheRefresh (0.00s)
+14:27:47  === RUN   TestArticleDeduplication
+14:27:47  --- PASS: TestArticleDeduplication (0.04s)
+14:27:47  === RUN   TestConcurrentMultiUserAccess
+14:27:47  --- PASS: TestConcurrentMultiUserAccess (0.13s)
+14:27:47  === RUN   TestIncrementalCacheAndAPILogic
+14:27:47      news_test.go:154: NEWSAPI_KEY environment variable is not set; skipping live API test
+14:27:47  --- SKIP: TestIncrementalCacheAndAPILogic (0.00s)
+14:27:47  === RUN   TestConcurrentReadWriteLocking
+14:27:47  --- PASS: TestConcurrentReadWriteLocking (0.82s)
+14:27:47  === RUN   TestIngestPipelineConcurrency
+14:27:47  --- PASS: TestIngestPipelineConcurrency (0.17s)
+14:27:47  PASS
+14:27:47  ok  	news-fetcher/test	1.283s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+14:27:48  Pipeline execution completed.
+[Pipeline] echo
+14:27:48  Build and tests completed successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS
