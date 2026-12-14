@@ -1,0 +1,194 @@
+go: downloading modernc.org/sqlite v1.36.0
+go: downloading modernc.org/libc v1.61.13
+go: downloading golang.org/x/sys v0.30.0
+go: downloading modernc.org/memory v1.8.2
+go: downloading github.com/dustin/go-humanize v1.0.1
+go: downloading github.com/google/uuid v1.6.0
+go: downloading modernc.org/mathutil v1.7.1
+go: downloading golang.org/x/exp v0.0.0-20230315142452-642cacee5cc0
+go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+?       news-fetcher/cmd/news-cli       [no test files]
+?       news-fetcher/internal/api       [no test files]
+?       news-fetcher/internal/db        [no test files]
+?       news-fetcher/internal/llm       [no test files]
+?       news-fetcher/internal/service   [no test files]
+=== RUN   TestLLMQueryParsing
+    llm_test.go:84: Testing model: qwen2.5:0.5b
+    llm_test.go:85: Number of prompts: 20
+=== RUN   TestLLMQueryParsing/Standard_1
+    llm_test.go:94: Prompt: Give me 4 articles about robotics from the past 6 days
+    llm_test.go:95: Latency: 7.183 seconds
+    llm_test.go:130: Actual:   Topic="robotics" Days=6 Max=4 Intent="list"
+    llm_test.go:134: Expected: Topics=[robotics] Days=6 Max=4 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Standard_2
+    llm_test.go:94: Prompt: Show me 3 news stories about climate change from the last 10 days
+    llm_test.go:95: Latency: 1.031 seconds
+    llm_test.go:130: Actual:   Topic="climate change" Days=10 Max=3 Intent="list"
+    llm_test.go:134: Expected: Topics=[climate change] Days=10 Max=3 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Standard_3
+    llm_test.go:94: Prompt: Find 2 articles about Microsoft from the past 4 days
+    llm_test.go:95: Latency: 0.953 seconds
+    llm_test.go:130: Actual:   Topic="Microsoft" Days=4 Max=2 Intent="list"
+    llm_test.go:134: Expected: Topics=[microsoft] Days=4 Max=2 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Standard_4
+    llm_test.go:94: Prompt: Give me 6 space exploration articles from the last 14 days
+    llm_test.go:95: Latency: 0.882 seconds
+    llm_test.go:130: Actual:   Topic="space exploration" Days=14 Max=6 Intent="list"
+    llm_test.go:134: Expected: Topics=[space exploration] Days=14 Max=6 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Standard_5
+    llm_test.go:94: Prompt: Show me 4 articles about healthcare from the past 8 days
+    llm_test.go:95: Latency: 0.968 seconds
+    llm_test.go:130: Actual:   Topic="healthcare" Days=8 Max=4 Intent="list"
+    llm_test.go:134: Expected: Topics=[healthcare health care] Days=8 Max=4 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Standard_6
+    llm_test.go:94: Prompt: Find 7 news stories about solar energy from the last 12 days
+    llm_test.go:95: Latency: 0.948 seconds
+    llm_test.go:130: Actual:   Topic="solar energy" Days=12 Max=7 Intent="list"
+    llm_test.go:134: Expected: Topics=[solar energy solar power] Days=12 Max=7 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Variation_1
+    llm_test.go:94: Prompt: What's happening with AI this week? Give me three stories.
+    llm_test.go:95: Latency: 0.826 seconds
+    llm_test.go:130: Actual:   Topic="AI" Days=7 Max=3 Intent="list"
+    llm_test.go:134: Expected: Topics=[ai artificial intelligence] Days=7 Max=3 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Variation_2
+    llm_test.go:94: Prompt: Catch me up on the latest news about Google
+    llm_test.go:95: Latency: 0.947 seconds
+    llm_test.go:130: Actual:   Topic="Google" Days=30 Max=5 Intent="favorite"
+    llm_test.go:134: Expected: Topics=[google] Days=2 Max=5 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=false Max=true Intent=false
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Variation_3
+    llm_test.go:94: Prompt: I'd like to read two stories about inflation from this month
+    llm_test.go:95: Latency: 1.073 seconds
+    llm_test.go:130: Actual:   Topic="inflation" Days=30 Max=2 Intent="list"
+    llm_test.go:134: Expected: Topics=[inflation] Days=30 Max=2 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Variation_4
+    llm_test.go:94: Prompt: Can you find me four stories about EVs this week?
+    llm_test.go:95: Latency: 1.074 seconds
+    llm_test.go:130: Actual:   Topic="EVs" Days=7 Max=4 Intent="list"
+    llm_test.go:134: Expected: Topics=[ev evs electric vehicles] Days=7 Max=4 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Intent_1
+    llm_test.go:94: Prompt: Summarize semiconductor news from the past 6 days
+    llm_test.go:95: Latency: 0.953 seconds
+    llm_test.go:130: Actual:   Topic="semiconductor" Days=6 Max=6 Intent="summary"
+    llm_test.go:134: Expected: Topics=[semiconductors semiconductor] Days=6 Max=5 Intent="summary"
+    llm_test.go:137: Correct: Topic=true Days=true Max=false Intent=true
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Intent_2
+    llm_test.go:94: Prompt: Summarize 3 articles about biotechnology from this week
+    llm_test.go:95: Latency: 0.859 seconds
+    llm_test.go:130: Actual:   Topic="biotechnology" Days=7 Max=3 Intent="summary"
+    llm_test.go:134: Expected: Topics=[biotechnology biotech] Days=7 Max=3 Intent="summary"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Intent_3
+    llm_test.go:94: Prompt: What is the most interesting robotics story this week?
+    llm_test.go:95: Latency: 0.822 seconds
+    llm_test.go:130: Actual:   Topic="robotics" Days=7 Max=5 Intent="favorite"
+    llm_test.go:134: Expected: Topics=[robotics] Days=7 Max=5 Intent="favorite"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Intent_4
+    llm_test.go:94: Prompt: Pick the best news story about renewable energy this month
+    llm_test.go:95: Latency: 0.964 seconds
+    llm_test.go:130: Actual:   Topic="renewable energy" Days=30 Max=2 Intent="list"
+    llm_test.go:134: Expected: Topics=[renewable energy] Days=30 Max=5 Intent="favorite"
+    llm_test.go:137: Correct: Topic=true Days=true Max=false Intent=false
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Default_1
+    llm_test.go:94: Prompt: Show me news about Amazon
+    llm_test.go:95: Latency: 0.667 seconds
+    llm_test.go:130: Actual:   Topic="Amazon" Days=2 Max=5 Intent="list"
+    llm_test.go:134: Expected: Topics=[amazon] Days=3 Max=5 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=false Max=true Intent=true
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Default_2
+    llm_test.go:94: Prompt: Give me 2 stories about aviation
+    llm_test.go:95: Latency: 0.700 seconds
+    llm_test.go:130: Actual:   Topic="aviation" Days=2 Max=2 Intent="list"
+    llm_test.go:134: Expected: Topics=[aviation] Days=3 Max=2 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=false Max=true Intent=true
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Default_3
+    llm_test.go:94: Prompt: Show me agriculture news from the past 9 days
+    llm_test.go:95: Latency: 0.754 seconds
+    llm_test.go:130: Actual:   Topic="agriculture" Days=9 Max=2 Intent="list"
+    llm_test.go:134: Expected: Topics=[agriculture] Days=9 Max=5 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=false Intent=true
+    llm_test.go:144: Result: Parameter mismatch
+=== RUN   TestLLMQueryParsing/Boundary_1
+    llm_test.go:94: Prompt: Show me 3 NASA articles from today
+    llm_test.go:95: Latency: 0.641 seconds
+    llm_test.go:130: Actual:   Topic="NASA" Days=2 Max=3 Intent="list"
+    llm_test.go:134: Expected: Topics=[nasa] Days=2 Max=3 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Boundary_2
+    llm_test.go:94: Prompt: Give me 20 articles about technology from this week
+    llm_test.go:95: Latency: 0.721 seconds
+    llm_test.go:130: Actual:   Topic="technology" Days=7 Max=10 Intent="list"
+    llm_test.go:134: Expected: Topics=[technology tech] Days=7 Max=10 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== RUN   TestLLMQueryParsing/Boundary_3
+    llm_test.go:94: Prompt: Find 4 articles about economics from the past 60 days
+    llm_test.go:95: Latency: 0.824 seconds
+    llm_test.go:130: Actual:   Topic="economics" Days=30 Max=4 Intent="list"
+    llm_test.go:134: Expected: Topics=[economics economy] Days=30 Max=4 Intent="list"
+    llm_test.go:137: Correct: Topic=true Days=true Max=true Intent=true
+    llm_test.go:142: Result: PASS
+=== NAME  TestLLMQueryParsing
+    llm_test.go:151: ========== LLM EVALUATION RESULTS ==========
+    llm_test.go:152: Model: qwen2.5:0.5b
+    llm_test.go:153: Total prompts: 20
+    llm_test.go:154: Successful requests: 20/20
+    llm_test.go:155: Topic accuracy: 100.00%
+    llm_test.go:156: Days accuracy: 85.00%
+    llm_test.go:157: Article count accuracy: 85.00%
+    llm_test.go:158: Intent accuracy: 90.00%
+    llm_test.go:159: Overall query accuracy: 70.00%
+    llm_test.go:162: Combined field accuracy: 90.00%
+    llm_test.go:165: Average request latency: 1.189 seconds
+    llm_test.go:167: Total evaluation time: 23.800 seconds
+--- FAIL: TestLLMQueryParsing (23.80s)
+    --- PASS: TestLLMQueryParsing/Standard_1 (7.18s)
+    --- PASS: TestLLMQueryParsing/Standard_2 (1.03s)
+    --- PASS: TestLLMQueryParsing/Standard_3 (0.95s)
+    --- PASS: TestLLMQueryParsing/Standard_4 (0.88s)
+    --- PASS: TestLLMQueryParsing/Standard_5 (0.97s)
+    --- PASS: TestLLMQueryParsing/Standard_6 (0.95s)
+    --- PASS: TestLLMQueryParsing/Variation_1 (0.83s)
+    --- FAIL: TestLLMQueryParsing/Variation_2 (0.95s)
+    --- PASS: TestLLMQueryParsing/Variation_3 (1.07s)
+    --- PASS: TestLLMQueryParsing/Variation_4 (1.07s)
+    --- FAIL: TestLLMQueryParsing/Intent_1 (0.95s)
+    --- PASS: TestLLMQueryParsing/Intent_2 (0.86s)
+    --- PASS: TestLLMQueryParsing/Intent_3 (0.82s)
+    --- FAIL: TestLLMQueryParsing/Intent_4 (0.96s)
+    --- FAIL: TestLLMQueryParsing/Default_1 (0.67s)
+    --- FAIL: TestLLMQueryParsing/Default_2 (0.70s)
+    --- FAIL: TestLLMQueryParsing/Default_3 (0.75s)
+    --- PASS: TestLLMQueryParsing/Boundary_1 (0.64s)
+    --- PASS: TestLLMQueryParsing/Boundary_2 (0.72s)
+    --- PASS: TestLLMQueryParsing/Boundary_3 (0.82s)
+FAIL
+FAIL    news-fetcher/test       23.814s
+FAIL
